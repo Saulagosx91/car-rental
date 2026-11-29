@@ -26,6 +26,11 @@ export class ReservationService {
     throw new Error('Invalid reservation data received from API');
   }
 
+  async cancel(id: number) {
+    const { data } = await reservationApi.patch(`/${id}/cancel`);
+    return data;
+  }
+
   async findUserReservations() {
     const { data } = await reservationApi.get('/user');
     const validationResult = ReservationAPIResponse.safeParse(data);

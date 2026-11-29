@@ -1,7 +1,13 @@
 import type { Reservation } from "../../types";
 import { formatDate } from "../../utils";
 
-export function ReservationCard({ reservation }: { reservation: Reservation }) {
+export function ReservationCard({
+  reservation,
+  onCancel,
+}: {
+  reservation: Reservation;
+  onCancel?: (id: number) => void | Promise<void>;
+}) {
   return (
     <article className="flex flex-col w-96 min-h-42 bg-white shadow-2xs rounded-lg">
       <div className="h-58 mx-auto">
@@ -28,7 +34,12 @@ export function ReservationCard({ reservation }: { reservation: Reservation }) {
 
         <p className="font-bold ml-4 text-xl">Total a pagar: ${reservation.total}</p>
 
-        <button className="bg-red-600 text-white px-3 cursor-pointer hover:bg-red-700 py-2 rounded-lg mt-2 w-full">Cancelar Reserva</button>
+        <button
+          onClick={() => onCancel?.(reservation.id)}
+          className="bg-red-600 text-white px-3 cursor-pointer hover:bg-red-700 py-2 rounded-lg mt-2 w-full"
+        >
+          Cancelar Reserva
+        </button>
       </div>
     </article>
   )
