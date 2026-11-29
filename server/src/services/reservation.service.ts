@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import Reservation from "@app/models/reservation.model";
-import { NotFoundException, BadRequestException } from "@app/common/exceptions/httpException";
+import { NotFoundException, BadRequestException, ForbiddenException } from "@app/common/exceptions/httpException";
 import { IService } from "./IService";
 import { CreateReservationDto } from "@app/dtos/reservation.dto";
 import User from "@app/models/user.model";
@@ -98,12 +98,48 @@ export class ReservationService implements IService<Reservation> {
     return updatedReservation;
   }
 
+  async updateStatus(id: number, status: 'SOLICITED' | 'CANCELLED' | 'COMPLETED') {
+    const reservation = await Reservation.findByPk(id);
+
+    if (!reservation) throw new NotFoundException(`Reservation with id ${id} not found`);
+
+    const updatedReservation = await reservation.update({ status });
+
+    const car = await Car.findByPk(reservation.carId);
+    if (car) {
+      if (status === 'SOLICITED') {
+        await car.update({ status: 'RESERVADO' });
+      } else {
+        await car.update({ status: 'DISPONIBLE' });
+      }
+    }
+
+    return updatedReservation;
+  }
+
   async remove(id: number) {
     const reservation = await Reservation.findByPk(id);
     if (!reservation) throw new NotFoundException(`Reservation with id ${id} not found`);
 
     await reservation.update({ status: 'CANCELLED' });
     return true;
+  }
+
+  async cancel(id: number, userId: number) {
+    const reservation = await Reservation.findByPk(id);
+
+    if (!reservation) throw new NotFoundException(`Reservation with id ${id} not found`);
+    if (reservation.userId !== userId) throw new ForbiddenException('You can only cancel your own reservations');
+    if (reservation.status !== 'SOLICITED') throw new BadRequestException('Only solicited reservations can be cancelled');
+
+    const updatedReservation = await reservation.update({ status: 'CANCELLED' });
+
+    const car = await Car.findByPk(reservation.carId);
+    if (car) {
+      await car.update({ status: 'DISPONIBLE' });
+    }
+
+    return updatedReservation;
   }
 
   async findUserReservations(id: number) {

@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { ReservationService } from "@app/services/reservation.service";
 import { injectable, inject } from 'tsyringe';
-import { NotFoundException, BadRequestException } from "@app/common/exceptions/httpException";
+import { NotFoundException, BadRequestException, ForbiddenException } from "@app/common/exceptions/httpException";
 import { HttpStatusCode } from "@app/common/http/httpStatusCode";
 import { CreateReservationDto } from "@app/dtos/reservation.dto";
 
@@ -62,6 +62,43 @@ export class ReservationController {
     } catch (error) {
       if (error instanceof NotFoundException) {
         return res.status(HttpStatusCode.NOT_FOUND).json({ message: error.message });
+      }
+      return res.status(HttpStatusCode.INTERNAL_SERVER_ERROR).json({ message: 'Internal server error' });
+    }
+  }
+
+  async cancel(req: Request, res: Response) {
+    const id = Number(req.params.id);
+    try {
+      const userId = req.user?.id!;
+      const cancelledReservation = await this.reservationService.cancel(id, userId);
+      return res.status(HttpStatusCode.OK).json(cancelledReservation);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        return res.status(HttpStatusCode.NOT_FOUND).json({ message: error.message });
+      }
+      if (error instanceof ForbiddenException) {
+        return res.status(HttpStatusCode.FORBIDDEN).json({ message: error.message });
+      }
+      if (error instanceof BadRequestException) {
+        return res.status(HttpStatusCode.BAD_REQUEST).json({ message: error.message });
+      }
+      return res.status(HttpStatusCode.INTERNAL_SERVER_ERROR).json({ message: 'Internal server error' });
+    }
+  }
+
+  async updateStatus(req: Request, res: Response) {
+    const id = Number(req.params.id);
+    try {
+      const { status } = req.body;
+      const updatedReservation = await this.reservationService.updateStatus(id, status);
+      return res.status(HttpStatusCode.OK).json(updatedReservation);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        return res.status(HttpStatusCode.NOT_FOUND).json({ message: error.message });
+      }
+      if (error instanceof BadRequestException) {
+        return res.status(HttpStatusCode.BAD_REQUEST).json({ message: error.message });
       }
       return res.status(HttpStatusCode.INTERNAL_SERVER_ERROR).json({ message: 'Internal server error' });
     }

@@ -17,6 +17,15 @@ export function ReservationView() {
     fetchReservations();
   }, []);
 
+  const handleCancel = async (id: number) => {
+    try {
+      await reservationService.cancel(id);
+      setReservations((prev) => prev.filter((reservation) => reservation.id !== id));
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
 
   return (
     <div className="p-4">
@@ -30,7 +39,7 @@ export function ReservationView() {
         <div className='grid grid-cols-2 w-2/3 mx-auto gap-4 mt-4 p-4 place-items-center'>
           {
             reservations.map((reservation) => (
-              <ReservationCard key={reservation.id} reservation={reservation} />
+              <ReservationCard key={reservation.id} reservation={reservation} onCancel={handleCancel} />
             ))
           }
         </div>
